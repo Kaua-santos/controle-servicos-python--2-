@@ -30,20 +30,20 @@
   </form>
 </div>
 
-{% if unpaid_employees %}
+{% if employees %}
 <div class="form-card">
-  <h3>Pagar funcionário em {{ months[selected_month - 1] }} de {{ selected_year }}</h3>
-  <p class="form-help">Você pode pagar uma parte ou o salário inteiro. Se informar um valor maior, o excedente será lançado automaticamente como adiantamento.</p>
+  <h3>Registrar pagamento em {{ months[selected_month - 1] }} de {{ selected_year }}</h3>
+  <p class="form-help">Informe o valor que será pago. Ele não é limitado pelo salário cadastrado e não será convertido automaticamente em adiantamento.</p>
   <form method="post" action="/pagamentos/novo">
     <div class="form-grid">
       <div class="field">
         <label>Quem você quer pagar? *</label>
-          <select class="input" id="payment-employee" name="employee_id" required>
+        <select class="input" id="payment-employee" name="employee_id" required>
           <option value="">Selecione</option>
-          {% for employee in unpaid_employees %}<option value="{{ employee.id }}" data-salary="{{ remaining_by_employee[employee.id] }}">{{ employee.name }} · restante {{ remaining_by_employee[employee.id]|money }}</option>{% endfor %}
+          {% for employee in employees %}<option value="{{ employee.id }}">{{ employee.name }} · salário cadastrado {{ employee.salary|money }}</option>{% endfor %}
         </select>
       </div>
-        <div class="field"><label>Valor *</label><input class="input" id="payment-amount" type="number" step="0.01" min="0" name="amount" required placeholder="0,00"></div>
+      <div class="field"><label>Valor do pagamento *</label><input class="input" type="number" step="0.01" min="0.01" name="amount" required placeholder="0,00"></div>
       <div class="field"><label>Data *</label><input class="input" type="date" name="date" value="{{ selected_year }}-{{ '%02d'|format(selected_month) }}-01" required></div>
       <div class="field"><label>Observação</label><input class="input" name="description" placeholder="Ex.: salário do mês"></div>
     </div>
@@ -51,7 +51,7 @@
   </form>
 </div>
 {% else %}
-<div class="card" style="margin-bottom:20px;"><strong>Todos os funcionários ativos já foram pagos neste mês.</strong><div class="form-help" style="margin:6px 0 0;">No próximo mês, eles aparecerão novamente para pagamento.</div></div>
+<div class="card" style="margin-bottom:20px;"><strong>Nenhum funcionário ativo para pagamento.</strong></div>
 {% endif %}
 
 <div class="table-wrap">
@@ -74,14 +74,4 @@
   {% endfor %}
   {% endif %}
 </div>
-<script>
-  const employeeSelect = document.getElementById('payment-employee');
-  const amountInput = document.getElementById('payment-amount');
-  if (employeeSelect && amountInput) {
-    employeeSelect.addEventListener('change', () => {
-      const selected = employeeSelect.options[employeeSelect.selectedIndex];
-      amountInput.value = selected.dataset.salary || '';
-    });
-  }
-</script>
 {% endblock %}

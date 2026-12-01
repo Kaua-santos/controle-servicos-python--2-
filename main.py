@@ -870,26 +870,13 @@ def list_payments(
             .order_by(Payment.date.desc())
             .all()
         )
-        paid_by_employee = {}
-        for payment in payments:
-            paid_by_employee[payment.employee_id] = paid_by_employee.get(payment.employee_id, 0) + payment.amount
-        unpaid_employees = [
-            employee
-            for employee in employees
-            if paid_by_employee.get(employee.id, 0) < employee.salary
-        ]
-        remaining_by_employee = {
-            employee.id: employee.salary - paid_by_employee.get(employee.id, 0)
-            for employee in unpaid_employees
-        }
         return templates.TemplateResponse(
             request=request,
             name="pagamentos.html",
             context={
                 "page": "pagamentos",
                 "payments": payments,
-                "unpaid_employees": unpaid_employees,
-                "remaining_by_employee": remaining_by_employee,
+                "employees": employees,
                 "payment_total": sum(payment.amount for payment in payments),
                 "months": MONTHS,
                 "years": [year - 1, year, year + 1],
@@ -1358,7 +1345,7 @@ def delete_advance(advance_id: int):
 @app.post("/pagamentos/novo")
 def create_payment(
     employee_id: int = Form(...),
-    amount: float = Form(0),
+    amount: float = Form(...),
     date_: str = Form(..., alias="date"),
     description: str = Form(""),
 ):
@@ -1368,45 +1355,20 @@ def create_payment(
         employee = db.get(Employee, employee_id)
         if not employee:
             raise HTTPException(status_code=404, detail="Funcionário não encontrado.")
-        month_payments = (
-            db.query(Payment)
-            .filter(
-                Payment.employee_id == employee_id,
-                extract("month", Payment.date) == payment_date.month,
-                extract("year", Payment.date) == payment_date.year,
-            )
-            .all()
-        )
-        paid_amount = sum(payment.amount for payment in month_payments)
-        remaining_salary = max(0, employee.salary - paid_amount)
-        if remaining_salary == 0:
+        if amount <= 0:
             raise HTTPException(
                 status_code=400,
-                detail="Este funcionário já recebeu o salário completo neste mês.",
+                detail="Informe um valor de pagamento maior que zero.",
             )
-        if amount <= 0:
-            raise HTTPException(status_code=400, detail="Informe um valor de pagamento maior que zero.")
-        payment_amount = min(amount, remaining_salary)
-        advance_amount = max(0, amount - remaining_salary)
         db.add(
             Payment(
                 employee_id=employee_id,
                 employee_name=employee.name,
-                amount=payment_amount,
+                amount=amount,
                 date=payment_date,
                 description=description.strip() or None,
             )
         )
-        if advance_amount > 0:
-            db.add(
-                Advance(
-                    employee_id=employee_id,
-                    amount=advance_amount,
-                    date=payment_date,
-                    description="Excedente do pagamento mensal",
-                    status="open",
-                )
-            )
         db.commit()
     finally:
         db.close()

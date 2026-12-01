@@ -64,7 +64,8 @@ requirements.txt # dependências Python
   - *Faltas*: data, dias, motivo, se foi justificada.
   - *Anotações*: título, conteúdo, fixar no topo.
   - *Adiantamentos*: valor, data, situação (em aberto/descontado).
-  - *Pagamentos* (tela própria): escolha do funcionário, valor, data e observação. Cada pessoa
-    só pode ser paga uma vez no mês selecionado e volta a aparecer no mês seguinte.
+  - *Pagamentos* (tela própria): pagamentos de qualquer valor, sem limite vinculado ao salário
+    cadastrado, com data e observação. Os pagamentos não são convertidos automaticamente em
+    adiantamentos.
 - **Fechamento mensal**: o custo total de cada mês fica salvo no histórico do
   dashboard, enquanto os lançamentos do novo mês começam separados.
